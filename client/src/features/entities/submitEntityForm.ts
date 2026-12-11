@@ -18,6 +18,10 @@ export async function submitEntityForm(modal: ModalState, form: FormData) {
     "is_archived",
   ]);
   if (modal.kind === "bill") {
+    if (modal.item) {
+      body.expected_due_date = modal.item.due_date;
+      body.expected_status = modal.item.status;
+    }
     body.amount = body.amount === "" ? null : Number(body.amount);
     body.recurrence_interval = Number(body.recurrence_interval || 1);
   }

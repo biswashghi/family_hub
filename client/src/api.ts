@@ -19,6 +19,8 @@ export type Bill = {
   title: string;
   category: string;
   amount: number | null;
+  statement_amount?: number | null;
+  last_paid_amount?: number | null;
   amount_type?: "fixed" | "estimated" | "variable" | "unknown";
   currency: string;
   due_date: string;
@@ -130,6 +132,7 @@ export type NotesResponse = {
 
 export { api, ApiError } from "./api/client";
 export {
+  billAmount,
   formatBillAmount,
   formatMoney,
   formatShortDate,

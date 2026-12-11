@@ -1,7 +1,12 @@
 import { DownloadLink } from "../../components/RecordActions";
 import { useState } from "react";
 import { FileText } from "lucide-react";
-import { formatShortDate, type Bill, type DocumentRecord } from "../../api";
+import {
+  formatMoney,
+  formatShortDate,
+  type Bill,
+  type DocumentRecord,
+} from "../../api";
 import { FilePicker, fileTitle, fileSize } from "../../components/FilePicker";
 import { PeopleFields } from "../../components/Family";
 import type { Controller } from "../app/useAppController";
@@ -240,8 +245,46 @@ export function FinanceFields(props: Props) {
   );
 }
 
+export function StatementField({
+  bill,
+  paying = false,
+}: {
+  bill?: Bill;
+  paying?: boolean;
+}) {
+  const last = bill?.last_paid_amount;
+  return (
+    <label className="fullField statementField">
+      {paying && bill && (
+        <strong>
+          {bill.title} · Due {formatShortDate(bill.due_date)}
+        </strong>
+      )}
+      {paying ? "Amount paid (" + bill?.currency + ")" : "This statement"}
+      <input
+        name="statement_amount"
+        type="number"
+        step="0.01"
+        min="0"
+        inputMode="decimal"
+        required={paying}
+        defaultValue={bill?.statement_amount ?? ""}
+        placeholder={paying ? "0.00" : "Enter when the bill arrives"}
+      />
+      <small>
+        {last != null &&
+          "Last paid " + formatMoney(last, bill?.currency) + ". "}
+        {!paying &&
+          "Until then, we use your budget or last payment as the estimate."}
+      </small>
+    </label>
+  );
+}
+
 function Schedule({ bill, today }: { bill?: Bill; today: string }) {
-  const [amountType, type] = useState<string>(bill?.amount_type || "fixed");
+  const [amountType, type] = useState(
+    bill?.amount_type && bill.amount_type !== "fixed" ? "variable" : "fixed",
+  );
   const [unit, repeat] = useState<string>(bill?.recurrence_unit || "month");
   const [date, setDate] = useState(bill?.due_date || today);
   const [interval, setIntervalValue] = useState(
@@ -250,18 +293,22 @@ function Schedule({ bill, today }: { bill?: Bill; today: string }) {
   return (
     <>
       <div className="amountGroup">
-        <label htmlFor="billAmount">Amount</label>
+        <label htmlFor="billAmount">
+          {amountType === "fixed" ? "Amount" : "Budget"}
+        </label>
         <div className="amountInput">
           <input
             type="number"
             id="billAmount"
-            aria-label="Amount"
+            aria-label={amountType === "fixed" ? "Amount" : "Budget"}
             name="amount"
             inputMode="decimal"
             min="0"
             step="0.01"
             required={amountType === "fixed"}
-            defaultValue={bill?.amount ?? ""}
+            defaultValue={
+              bill?.amount_type === "unknown" ? "" : (bill?.amount ?? "")
+            }
             placeholder={amountType === "fixed" ? "0.00" : "Optional"}
           />
           <input
@@ -275,18 +322,17 @@ function Schedule({ bill, today }: { bill?: Bill; today: string }) {
         </div>
       </div>
       <label>
-        Amount type
+        Billing
         <select
           name="amount_type"
           value={amountType}
           onChange={(e) => type(e.target.value)}
         >
           <option value="fixed">Fixed</option>
-          <option value="estimated">Estimated</option>
-          <option value="variable">Variable</option>
-          <option value="unknown">Unknown</option>
+          <option value="variable">By statement</option>
         </select>
       </label>
+      {amountType === "variable" && <StatementField bill={bill} />}
       <label>
         Due date
         <input

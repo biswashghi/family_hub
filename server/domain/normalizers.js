@@ -48,6 +48,13 @@ export function normalizeBillPayload(payload, existing = null) {
   const status = payload.status !== undefined ? String(payload.status || "") : existing?.status || "open";
   const autopayEnabled = payload.autopay_enabled !== undefined ? !!payload.autopay_enabled : !!existing?.autopay_enabled;
   const amountType = payload.amount_type !== undefined ? String(payload.amount_type || "").trim() : existing?.amount_type || "fixed";
+  const rawStatement = payload.statement_amount === undefined ? existing?.statement_amount : payload.statement_amount;
+  const statement = amountType === "fixed" || rawStatement == null || String(rawStatement).trim() === ""
+    ? null : Number(rawStatement);
+  if (statement !== null && (!["number", "string"].includes(typeof rawStatement) || !Number.isFinite(statement) || statement < 0))
+    return { error: "Enter a non-negative statement amount." };
+  if (status === "paid" && existing?.status !== "paid" && amountType !== "fixed" && statement === null)
+    return { error: "Enter the actual amount paid for this statement." };
   const hasAmountPayload = payload.amount !== undefined && payload.amount !== null && String(payload.amount).trim() !== "";
   const amountRaw = hasAmountPayload ? Number(payload.amount) : existing && payload.amount === undefined ? existing.amount : null;
   const currency = payload.currency !== undefined ? String(payload.currency || "").trim().toUpperCase() : existing?.currency || "USD";
@@ -77,6 +84,7 @@ export function normalizeBillPayload(payload, existing = null) {
     autopay_enabled: autopayEnabled,
     amount: amountRaw === null ? null : Number(Number(amountRaw).toFixed(2)),
     amount_type: amountType,
+    statement_amount: statement === null ? null : Number(statement.toFixed(2)),
     currency,
     due_date: schedule.dueDate,
     recurrence_unit: schedule.recurrenceUnit,

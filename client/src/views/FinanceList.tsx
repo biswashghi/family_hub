@@ -5,6 +5,7 @@ import {
 } from "../components/RecordActions";
 import { Check, FileText, Paperclip, Pin, WalletCards } from "lucide-react";
 import {
+  billAmount,
   formatBillAmount,
   formatMoney,
   addDaysISO,
@@ -26,21 +27,25 @@ export function FinanceIntro({
   const open = entries.flatMap((e) =>
     e.kind === "bill" && e.item.status === "open" ? [e.item] : [],
   );
-  const totals = new Map<string, number>();
+  const confirmed = new Map<string, number>();
+  const estimates = new Map<string, number>();
+  const display = (values: Map<string, number>) =>
+    [...values]
+      .map(([currency, amount]) => formatMoney(amount, currency))
+      .join(" + ");
   const due = open.filter(
     (b) => b.due_date >= today && b.due_date <= addDaysISO(today, 29),
   );
   const overdue = open.filter((b) => b.due_date < today).length;
-  let unknown = 0,
-    estimates = false;
+  let pending = 0;
   for (const b of due) {
-    if (b.amount === null || b.amount_type === "unknown") {
-      unknown++;
+    const { value, source } = billAmount(b);
+    if (value === null) {
+      pending++;
       continue;
     }
-    if (b.amount_type === "variable" || b.amount_type === "estimated")
-      estimates = true;
-    totals.set(b.currency, (totals.get(b.currency) ?? 0) + b.amount);
+    const totals = source === "confirmed" ? confirmed : estimates;
+    totals.set(b.currency, (totals.get(b.currency) ?? 0) + value);
   }
   return (
     <div className={"financeIntro " + c.view}>
@@ -50,18 +55,25 @@ export function FinanceIntro({
           <div>
             <span>Bills due in the next 30 days</span>
             <strong>
-              {[...totals]
-                .map(([currency, amount]) => formatMoney(amount, currency))
-                .join(" + ") || (unknown ? "Amount pending" : "None due")}
+              {display(confirmed) ||
+                (estimates.size
+                  ? "Est. " + display(estimates)
+                  : pending
+                    ? "Awaiting bills"
+                    : "None due")}
             </strong>
+            {confirmed.size > 0 && estimates.size > 0 && (
+              <div className="billForecast">
+                Confirmed · plus {display(estimates)} estimated
+              </div>
+            )}
             <small>
               {[
                 due.length +
                   " " +
                   (due.length === 1 ? "bill" : "bills") +
                   " · Next payment only",
-                estimates && "Includes estimates",
-                unknown > 0 && unknown + " without amounts",
+                pending > 0 && pending + " awaiting amounts",
                 overdue > 0 && overdue + " overdue excluded",
               ]
                 .filter(Boolean)
@@ -220,6 +232,8 @@ export function FinanceList({
                       <small>
                         {[
                           b.source || b.category,
+                          billAmount(b).source === "last payment" &&
+                            "Based on last payment",
                           b.autopay_enabled && "Autopay",
                           b.is_subscription && "Subscription",
                           b.status !== "open" && b.status,

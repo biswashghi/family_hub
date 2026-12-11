@@ -327,6 +327,10 @@ export function initializeDatabase({ db, seedDemoData, todayISO }) {
     { version: 1, name: "baseline schema and legacy compatibility migrations", up: createSchema },
     { version: 2, name: "family profiles and record links", up: () => createFamilySchema(db) },
     { version: 3, name: "bill attachments", up: () => ensureColumn("documents", "bill_id", "bill_id TEXT REFERENCES bills(id) ON DELETE SET NULL") },
+    { version: 4, name: "statement amounts", up: () => {
+      ensureColumn("bills", "statement_amount", "statement_amount REAL");
+      ensureColumn("bills", "last_paid_amount", "last_paid_amount REAL");
+    } },
   ]);
   if (seedDemoData) {
     seedData();

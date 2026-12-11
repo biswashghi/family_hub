@@ -35,7 +35,7 @@ type Entities = {
 };
 export type Entry = { [K in Kind]: { kind: K; item: Entities[K] } }[Kind];
 export type ModalState =
-  | (Entry & { mode: "edit" })
+  | (Entry & { mode: "edit"; payment?: boolean })
   | {
       kind: Kind;
       mode: "create";

@@ -1,6 +1,12 @@
 import { loadHousehold, type Household } from "./household";
 import { useEffect, useState } from "react";
-import { api, ApiError, type Session, type Environment } from "../../api";
+import {
+  api,
+  billAmount,
+  ApiError,
+  type Session,
+  type Environment,
+} from "../../api";
 import {
   NAV,
   kinds,
@@ -124,7 +130,15 @@ export function useAppController() {
       () =>
         api(`/api/${entry.kind}s/${entry.item.id}`, {
           method: "PATCH",
-          body: JSON.stringify(body),
+          body: JSON.stringify(
+            entry.kind === "bill"
+              ? {
+                  ...body,
+                  expected_due_date: entry.item.due_date,
+                  expected_status: entry.item.status,
+                }
+              : body,
+          ),
         }),
       message,
     );
@@ -136,6 +150,8 @@ export function useAppController() {
         () => api(`/api/tasks/${entry.item.id}/complete`, { method: "POST" }),
         "Task completed",
       );
+    if (entry.kind === "bill" && billAmount(entry.item).source !== "confirmed")
+      return open({ ...entry, mode: "edit", payment: true });
     if (entry.kind === "bill" && confirm(`Mark ${entry.item.title} as paid?`))
       return update(entry, { status: "paid" }, "Bill marked paid");
   }

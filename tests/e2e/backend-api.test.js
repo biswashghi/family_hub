@@ -191,6 +191,25 @@ test("backend workflow actions support richer frontend use cases", async () => {
     assert.equal(unknownAmountBill.response.status, 201);
     assert.equal(unknownAmountBill.body.bill.amount, null);
     assert.equal(unknownAmountBill.body.bill.amount_type, "unknown");
+    const pathBill = `/api/bills/${unknownAmountBill.body.bill.id}`;
+    const patchBill = body => api(context.baseUrl, cookie, pathBill, { method: "PATCH", body: JSON.stringify(body) });
+    const budget = await patchBill({ amount_type: "variable", amount: 120 });
+    assert.equal(budget.body.bill.statement_amount, null);
+    assert.equal((await patchBill({ status: "paid" })).response.status, 400);
+    assert.equal((await patchBill({ statement_amount: -5 })).response.status, 400);
+    await patchBill({ statement_amount: 108.4 });
+    const next = (await patchBill({ status: "paid" })).body.bill;
+    assert.equal(next.amount, 120);
+    assert.equal(next.last_paid_amount, 108.4);
+    assert.equal(next.statement_amount, null);
+    assert.notEqual(next.due_date, dueDate);
+    const duplicate = await patchBill({ status: "paid", statement_amount: 108.4, expected_due_date: dueDate });
+    assert.equal(duplicate.response.status, 409);
+    const skip = (await patchBill({ statement_amount: 80, status: "skipped" })).body.bill;
+    assert.equal(skip.last_paid_amount, 108.4);
+    assert.equal(skip.statement_amount, null);
+    const zero = (await patchBill({ statement_amount: 0, status: "paid" })).body.bill;
+    assert.equal(zero.last_paid_amount, 0);
 
     const createdTask = await api(context.baseUrl, cookie, "/api/tasks", {
       method: "POST",

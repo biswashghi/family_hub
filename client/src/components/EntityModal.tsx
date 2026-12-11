@@ -1,5 +1,8 @@
 import { submitEntityForm } from "../features/entities/submitEntityForm";
-import { FinanceFields } from "../features/entities/FinanceFields";
+import {
+  StatementField,
+  FinanceFields,
+} from "../features/entities/FinanceFields";
 import { PeopleFields } from "./Family";
 import type { Controller } from "../features/app/useAppController";
 import { useState, useEffect, useRef, type FormEvent } from "react";
@@ -22,8 +25,13 @@ export function EntityModal({
   );
   const finance = modal.kind === "document" || modal.kind === "bill";
   const uploading = modal.kind === "document" && modal.mode === "create";
-  const title =
-    modal.mode === "create" && modal.fromNote
+  const payment =
+    modal.mode === "edit" && modal.kind === "bill" && modal.payment
+      ? modal
+      : null;
+  const title = payment
+    ? "Record payment"
+    : modal.mode === "create" && modal.fromNote
       ? "Create task from note"
       : uploading
         ? "Upload document"
@@ -49,6 +57,17 @@ export function EntityModal({
     event.preventDefault();
     if (demo) return;
     const form = new FormData(event.currentTarget);
+    if (payment) {
+      void c.update(
+        payment,
+        {
+          status: "paid",
+          statement_amount: form.get("statement_amount"),
+        },
+        "Bill marked paid",
+      );
+      return;
+    }
     if (file) form.set("file", file);
     const message =
       modal.mode === "edit"
@@ -94,7 +113,9 @@ export function EntityModal({
       )}
       <form className="entityForm" onSubmit={submit}>
         <fieldset disabled={busy || (demo && modal.mode === "edit")}>
-          {finance ? (
+          {payment ? (
+            <StatementField bill={payment.item} paying />
+          ) : finance ? (
             <FinanceFields c={c} file={file} setFile={setFile} modal={modal} />
           ) : (
             <>
@@ -139,7 +160,9 @@ export function EntityModal({
                   ? uploading
                     ? "Upload document"
                     : "Add " + modal.kind
-                  : "Save changes"}
+                  : payment
+                    ? "Mark paid"
+                    : "Save changes"}
             </button>
           )}
         </div>

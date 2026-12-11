@@ -10,6 +10,8 @@ export function presentBill(row) {
     source: row.payment_source,
     responsibility_label: row.responsibility_label,
     amount: row.amount,
+    statement_amount: row.statement_amount,
+    last_paid_amount: row.last_paid_amount,
     amount_type: row.amount_type || "fixed",
     currency: row.currency,
     due_date: row.due_date,
