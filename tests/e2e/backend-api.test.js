@@ -55,8 +55,7 @@ function addDaysISO(iso, days) {
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
 }
 
-async function startServer() {
-  const tempRoot = mkdtempSync(path.join(os.tmpdir(), "family-hub-api-"));
+async function startServer(tempRoot = mkdtempSync(path.join(os.tmpdir(), "family-hub-api-"))) {
   const port = 10300 + Math.floor(Math.random() * 400);
   const baseUrl = `http://127.0.0.1:${port}`;
   const server = spawn("node", ["server.js"], {
@@ -448,6 +447,43 @@ test("bill statements upload with bills, download intact and survive bill deleti
     const docs=(await request("documents")).body.documents;
     assert.equal(docs.length,2);
     assert.ok(docs.every(doc=>doc.bill_id===null));
+  } finally {
+    await stopServer(context);
+  }
+});
+
+test("remembered login survives a process restart and devices can be revoked", async () => {
+  let context = await startServer();
+  try {
+    await login(context.baseUrl);
+    const loginResponse = await fetch(context.baseUrl + "/auth/login", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ username: "family_admin", password: "FamilyHub!2026", remember: true }),
+    });
+    const header = loginResponse.headers.get("set-cookie");
+    assert.match(header, /Max-Age=7776000/);
+    const cookie = header.split(";")[0];
+    const stopped = new Promise(resolve => context.server.once("exit", resolve));
+    context.server.kill("SIGTERM");
+    await stopped;
+    context = await startServer(context.tempRoot);
+    const url = context.baseUrl;
+    const bookmarkedLogin = await fetch(url + "/login", { headers: { cookie }, redirect: "manual" });
+    assert.equal(bookmarkedLogin.headers.get("location"), "/");
+    const other = await login(url);
+    const devices = await api(url, cookie, "/api/devices");
+    assert.equal(devices.response.status, 200);
+    assert.equal(devices.body.devices.filter(row => row.current && row.remembered).length, 1);
+    assert.ok(!JSON.stringify(devices.body).includes(cookie.split("=")[1]));
+    assert.equal((await api(url, await demoLogin(url), "/api/devices", { method: "DELETE" })).response.status, 403);
+    const current = devices.body.devices.find(row => row.current);
+    assert.equal((await api(url, other, "/api/devices/" + current.id, { method: "DELETE" })).response.status, 204);
+    assert.equal((await api(url, cookie, "/api/session")).response.status, 401);
+    const third = await login(url);
+    const all = await api(url, other, "/api/devices", { method: "DELETE" });
+    assert.match(all.response.headers.get("set-cookie"), /Max-Age=0/);
+    for (const session of [other, third]) assert.equal((await api(url, session, "/api/bills")).response.status, 401);
   } finally {
     await stopServer(context);
   }

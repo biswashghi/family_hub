@@ -8,8 +8,7 @@ export function registerAuthRoutes(app, { users, sessions }) {
     const authUser = users.first();
     if (!authUser) return res.status(409).json({ error: "setup required", setup_required: true });
     if (username !== authUser.username || !verifyPassword(password, authUser.password_hash)) return res.status(401).json({ error: "invalid credentials" });
-    const token = sessions.createSession(username);
-    sessions.setSessionCookie(res, token);
+    sessions.start(req, res, authUser.id);
     return res.json({ ok: true, username });
   });
 
@@ -21,16 +20,14 @@ export function registerAuthRoutes(app, { users, sessions }) {
     const password = String(req.body?.password || "");
     if (username.length < 3) return res.status(400).json({ error: "username must be at least 3 characters" });
     if (password.length < 12) return res.status(400).json({ error: "password must be at least 12 characters" });
-    users.create({ id: randomUUID(), username, passwordHash: hashPassword(password) });
-    const token = sessions.createSession(username);
-    sessions.setSessionCookie(res, token);
+    const authUser = users.create({ id: randomUUID(), username, passwordHash: hashPassword(password) });
+    sessions.start(req, res, authUser.id);
     return res.status(201).json({ ok: true, username });
   });
 
-  app.post("/auth/demo", (_req, res) => {
+  app.post("/auth/demo", (req, res) => {
     const username = "demo_guest";
-    const token = sessions.createSession(username, "demo");
-    sessions.setSessionCookie(res, token);
+    sessions.start(req, res, null);
     return res.json({ ok: true, username, demo: true });
   });
 
@@ -38,5 +35,25 @@ export function registerAuthRoutes(app, { users, sessions }) {
     sessions.clearSession(req);
     sessions.clearSessionCookie(res);
     return res.status(204).send();
+  });
+}
+
+export function registerDeviceRoutes(app, sessions) {
+  app.use("/api/devices", (req, res, next) => {
+    if (req.user.demo) return res.status(403).json({ error: "Sign in to manage devices." });
+    next();
+  });
+  app.get("/api/devices", (req, res) => {
+    res.json({ devices: sessions.devices(req.user) });
+  });
+  app.delete("/api/devices/:id", (req, res) => {
+    sessions.revoke(req.user, req.params.id);
+    if (req.params.id === req.user.id) sessions.clearSessionCookie(res);
+    res.sendStatus(204);
+  });
+  app.delete("/api/devices", (req, res) => {
+    sessions.revokeAll(req.user);
+    sessions.clearSessionCookie(res);
+    res.sendStatus(204);
   });
 }

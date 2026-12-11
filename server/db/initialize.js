@@ -331,6 +331,23 @@ export function initializeDatabase({ db, seedDemoData, todayISO }) {
       ensureColumn("bills", "statement_amount", "statement_amount REAL");
       ensureColumn("bills", "last_paid_amount", "last_paid_amount REAL");
     } },
+    { version: 5, name: "persistent sessions", up: () => db.exec(`
+      CREATE TABLE IF NOT EXISTS auth_sessions (
+        id TEXT PRIMARY KEY,
+        token_hash TEXT NOT NULL UNIQUE,
+        user_id TEXT REFERENCES auth_users(id) ON DELETE CASCADE,
+        device TEXT NOT NULL,
+        remembered INTEGER NOT NULL,
+        created_at INTEGER NOT NULL,
+        last_seen INTEGER NOT NULL,
+        expires_at INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS sessions_expiry ON auth_sessions(expires_at);
+      CREATE TRIGGER IF NOT EXISTS revoke_on_password_change AFTER UPDATE OF password_hash ON auth_users
+      BEGIN
+        DELETE FROM auth_sessions WHERE user_id = OLD.id;
+      END;
+    `) },
   ]);
   if (seedDemoData) {
     seedData();

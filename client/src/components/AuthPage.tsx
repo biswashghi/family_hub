@@ -7,6 +7,7 @@ export function AuthPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [remember, setRemember] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -44,7 +45,7 @@ export function AuthPage() {
     try {
       await api(setupRequired ? "/auth/setup" : "/auth/login", {
         method: "POST",
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify({ username, password, remember }),
       });
       window.location.href = "/";
     } catch (err) {
@@ -89,6 +90,21 @@ export function AuthPage() {
               onChange={(event) => setPassword(event.target.value)}
               required
             />
+          </label>
+          <label className="checkField rememberDevice">
+            <input
+              type="checkbox"
+              name="remember"
+              checked={remember}
+              onChange={(event) => setRemember(event.target.checked)}
+            />
+            <span>
+              Keep me signed in on this device
+              <small>
+                Personal devices only. Expires after 90 days of inactivity or
+                one year from sign-in.
+              </small>
+            </span>
           </label>
           {error && (
             <p className="formError" role="alert">

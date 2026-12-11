@@ -85,9 +85,18 @@ export function useAppController() {
       setHash(location.hash);
       window.scrollTo(0, 0);
     };
+    function checkSession() {
+      if (document.visibilityState !== "visible") return;
+      void api<Session>("/api/session").catch((err) => {
+        if (err instanceof ApiError && err.status === 401)
+          location.replace("/login");
+      });
+    }
+    document.addEventListener("visibilitychange", checkSession);
     window.addEventListener("hashchange", navigate);
     return () => {
       active = false;
+      document.removeEventListener("visibilitychange", checkSession);
       window.removeEventListener("hashchange", navigate);
     };
   }, []);

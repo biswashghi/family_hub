@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, LogOut, UserPlus, Users } from "lucide-react";
+import { DevicesDialog } from "./DevicesDialog";
+import {
+  MonitorSmartphone,
+  ChevronDown,
+  LogOut,
+  UserPlus,
+  Users,
+} from "lucide-react";
 import { api } from "../api";
 import type { Controller } from "../features/app/useAppController";
 import { FamilyDialog } from "./Family";
@@ -7,6 +14,7 @@ import { FamilyDialog } from "./Family";
 export function ProfileMenu({ c }: { c: Controller }) {
   const [open, toggle] = useState(false);
   const [family, showFamily] = useState<"add" | "manage" | null>(null);
+  const [devices, showDevices] = useState(false);
   const [error, setError] = useState("");
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -107,6 +115,18 @@ export function ProfileMenu({ c }: { c: Controller }) {
               <Users />
               {demo ? "View family" : "Manage family"}
             </button>
+            {!demo && (
+              <button
+                className="choice"
+                onClick={() => {
+                  toggle(false);
+                  trigger.current?.focus();
+                  showDevices(true);
+                }}
+              >
+                <MonitorSmartphone /> Signed-in devices
+              </button>
+            )}
             <button className="choice" onClick={logout}>
               <LogOut />
               {demo ? "Exit demo" : "Sign out"}
@@ -115,6 +135,7 @@ export function ProfileMenu({ c }: { c: Controller }) {
           </div>
         )}
       </div>
+      {devices && <DevicesDialog onClose={() => showDevices(false)} />}
       {family && (
         <FamilyDialog
           c={c}

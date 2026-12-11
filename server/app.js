@@ -16,7 +16,7 @@ import { createNoteRepository } from "./repositories/notes.js";
 import { createTaskRepository } from "./repositories/tasks.js";
 import { createUserRepository } from "./repositories/users.js";
 import { registerAgendaRoutes } from "./routes/agenda.js";
-import { registerAuthRoutes } from "./routes/auth.js";
+import { registerAuthRoutes, registerDeviceRoutes } from "./routes/auth.js";
 import { registerBillRoutes } from "./routes/bills.js";
 import { registerDocumentRoutes } from "./routes/documents.js";
 import { registerItemRoutes } from "./routes/items.js";
@@ -33,7 +33,7 @@ import { createTaskService } from "./services/tasks.js";
 import { createDemoApiHandler } from "../src/demo.js";
 
 export function createApp({ config, db, rootDir, todayISO }) {
-  const sessions = createSessionManager({ cookieName: config.sessionCookie });
+  const sessions = createSessionManager({ db, cookieName: config.sessionCookie, secure: config.nodeEnv === "production" });
   const upload = createDocumentUpload(config.filesDir);
   const family = createFamilyService(db);
   const billService = createBillService({ repository: createBillRepository(db), todayISO });
@@ -55,26 +55,16 @@ export function createApp({ config, db, rootDir, todayISO }) {
   app.use(express.json({ limit: "1mb" }));
   app.get("/api/health", (_req, res) => res.json({ ok: true }));
 
-  registerAuthRoutes(app, {
-    users: createUserRepository(db),
-    sessions: {
-      clearSession: sessions.clearSession,
-      clearSessionCookie: sessions.clearSessionCookie,
-      createSession: sessions.createSession,
-      setSessionCookie: sessions.setSessionCookie,
-    },
-  });
-
-  app.get("/api/session", (req, res) => {
-    const session = sessions.sessionFromRequest(req);
-    if (!session) return res.status(401).json({ error: "authentication required" });
-    return res.json({ authenticated: true, username: session.username, demo: !!session.demo });
-  });
+  registerAuthRoutes(app, { users: createUserRepository(db), sessions });
 
   app.use("/api", (req, res, next) => {
-    if (req.path === "/health") return next();
+    res.set("Cache-Control", "no-store");
     return sessions.requireAuth(req, res, next);
   });
+  app.get("/api/session", (req, res) => {
+    res.json({ authenticated: true, username: req.user.username, demo: req.user.demo });
+  });
+  registerDeviceRoutes(app, sessions);
   app.use("/api", (req, res, next) => {
     if (!sessions.isDemoRequest(req)) return next();
     return handleDemoApi(req, res, next);
@@ -104,10 +94,15 @@ export function createApp({ config, db, rootDir, todayISO }) {
   registerDocumentRoutes(app, { documents: family.withPeople("document", documentService), upload });
   registerNoteRoutes(app, { notes: family.withPeople("note", noteService) });
 
-  app.get("/login", (_req, res) => sendReactApp(res));
+  app.get("/login", (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const session = sessions.sessionFromRequest(req, res);
+    if (session && !session.demo) return res.redirect("/");
+    return sendReactApp(res);
+  });
   app.use((req, res, next) => {
     if (req.path === "/login" || req.path.startsWith("/auth/") || req.path.startsWith("/app/") || req.path.startsWith("/api/")) return next();
-    if (sessions.sessionFromRequest(req)) return next();
+    if (sessions.sessionFromRequest(req, res)) return next();
     return res.redirect("/login");
   });
   app.use(express.static(path.join(rootDir, "public"), { index: false }));

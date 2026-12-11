@@ -16,8 +16,8 @@ test("database initialization is repeatable and records the baseline migration",
     initializeDatabase(options);
     initializeDatabase(options);
     const tables = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map((row) => row.name);
-    for (const table of ["auth_users", "bills", "tasks", "household_items", "documents", "notes", "people", "task_people", "bill_people", "schema_migrations"]) assert.ok(tables.includes(table));
-    assert.deepEqual(db.prepare("SELECT version, name FROM schema_migrations").all(), [{ version: 1, name: "baseline schema and legacy compatibility migrations" }, { version: 2, name: "family profiles and record links" }, { version: 3, name: "bill attachments" }, { version: 4, name: "statement amounts" }]);
+    for (const table of ["auth_users", "auth_sessions", "bills", "tasks", "household_items", "documents", "notes", "people", "task_people", "bill_people", "schema_migrations"]) assert.ok(tables.includes(table));
+    assert.deepEqual(db.prepare("SELECT version, name FROM schema_migrations").all(), [{ version: 1, name: "baseline schema and legacy compatibility migrations" }, { version: 2, name: "family profiles and record links" }, { version: 3, name: "bill attachments" }, { version: 4, name: "statement amounts" }, { version: 5, name: "persistent sessions" }]);
   } finally {
     db.close();
     rmSync(directory, { recursive: true, force: true });
