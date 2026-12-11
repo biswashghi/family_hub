@@ -21,10 +21,10 @@ export function registerBillFileRoutes(app, { db, upload, bills, documents }) {
     ).run(doc.document.id, bill.id);
     return { ...result, ...doc };
   });
-  function write(req, res, next) {
+  function write(req, res) {
     if (!req.file)
       return res.status(400).json({ error: "Choose a statement to attach." });
-    let saved = false;
+    let result;
     try {
       let data;
       try {
@@ -32,20 +32,16 @@ export function registerBillFileRoutes(app, { db, upload, bills, documents }) {
       } catch {
         data = null;
       }
-      if (!data || typeof data !== "object" || !data.due_date)
-        return res
-          .status(400)
-          .json({ error: "Enter bill details and a due date." });
-      const result = save(req.params.id, data, req.file);
-      if (result.error)
-        return res.status(result.status || 400).json({ error: result.error });
-      saved = true;
-      return res.status(req.params.id ? 200 : 201).json(result);
-    } catch (error) {
-      next(error);
+      result = data && typeof data === "object" && data.due_date
+        ? save(req.params.id, data, req.file)
+        : { error: "Enter bill details and a due date." };
     } finally {
-      if (!saved) rmSync(req.file.path, { force: true });
+      // Finish cleanup before the client can observe a failed upload.
+      if (!result || result.error) rmSync(req.file.path, { force: true });
     }
+    if (result.error)
+      return res.status(result.status || 400).json({ error: result.error });
+    return res.status(req.params.id ? 200 : 201).json(result);
   }
   app.post("/api/bills/with-file", upload.single("file"), write);
   app.patch("/api/bills/:id/with-file", upload.single("file"), write);
