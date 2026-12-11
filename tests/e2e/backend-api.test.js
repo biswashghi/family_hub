@@ -347,3 +347,89 @@ test("invalid document metadata cleans up uploaded file", async () => {
     await stopServer(context);
   }
 });
+
+test("family links survive recurrence and archiving and reject invalid assignments atomically", async () => {
+  const context = await startServer();
+  try {
+    const cookie = await login(context.baseUrl);
+    const request = (path, method = "GET", data) => api(context.baseUrl, cookie, "/api/" + path, {
+      method, body: data instanceof FormData ? data : JSON.stringify(data),
+    });
+    const parent = (await request("people", "POST", { name: "Jo", relationship: "Parent" })).body.person.id;
+    const kid = (await request("people", "POST", { name: "Lee", relationship: "Child" })).body.person.id;
+    const links = async () => (await request("people")).body.links;
+    const people = [parent, kid].map(person_id => ({ person_id, role: "assignee" }));
+    const task = (await request("tasks", "POST", { title: "Garden", due_date: "2026-12-15", repeat_unit: "week", people })).body.task;
+    await request("tasks/" + task.id + "/complete", "POST");
+    assert.equal((await links()).length, 2);
+    const rejected = await request("tasks/" + task.id, "PATCH", { title: "Unwanted", people: [{ person_id: "missing", role: "assignee" }] });
+    assert.equal(rejected.response.status, 400);
+    assert.equal((await request("tasks")).body.tasks[0].title, "Garden");
+    const payer = { person_id: parent, role: "payer" };
+    const beneficiary = { person_id: kid, role: "for" };
+    const bill = { title: "Tuition", amount: 100, category: "school", due_date: "2026-12-17", responsibility_label: "Legacy" };
+    assert.equal((await request("bills", "POST", { ...bill, people: [payer, { ...payer, person_id: kid }] })).response.status, 400);
+    const created = (await request("bills", "POST", { ...bill, people: [payer, beneficiary] })).body.bill;
+    assert.equal(created.responsibility_label, "Legacy");
+    await request("bills/" + created.id + "/mark-paid", "POST");
+    assert.equal((await links()).length, 4);
+    const form = new FormData();
+    form.set("title", "School form");
+    form.set("doc_type", "school");
+    form.set("file", new Blob(["sample"]), "sample.txt");
+    form.set("people", JSON.stringify([beneficiary]));
+    assert.equal((await request("documents", "POST", form)).response.status, 201);
+    await request("people/" + kid, "PATCH", { archived: true });
+    assert.equal((await links()).length, 5);
+    assert.equal((await request("tasks", "POST", { title: "New", people })).response.status, 400);
+    assert.equal((await request("tasks/" + task.id, "PATCH", { people })).response.status, 200);
+    await request("people/" + kid, "PATCH", { name: "Lee A", archived: false });
+    assert.equal((await request("notes", "POST", { title: "School", body: "Trip", people: [beneficiary] })).response.status, 201);
+    await request("tasks/" + task.id, "PATCH", { people: [] });
+    await request("bills/" + created.id, "DELETE");
+    assert.deepEqual((await links()).map(l => l.kind).sort(), ["document", "note"]);
+    const demo = await demoLogin(context.baseUrl);
+    assert.equal((await api(context.baseUrl, demo, "/api/people", {method:"POST", body:"{}"})).response.status, 403);
+    assert.ok(!(await api(context.baseUrl, demo, "/api/people")).body.people.some(person => person.id === parent));
+  } finally {
+    await stopServer(context);
+  }
+});
+
+test("bill statements upload with bills, download intact and survive bill deletion", async () => {
+  const context = await startServer();
+  try {
+    const cookie = await login(context.baseUrl);
+    const request = (path, options) => api(context.baseUrl, cookie, "/api/" + path, options);
+    const person = (await request("people", {method:"POST", body:JSON.stringify({name:"Dana"})})).body.person;
+    const payload = {title:"Internet", due_date:"2027-01-15", category:"utility", amount:45, people:[{role:"payer", person_id:person.id}]};
+    function statement(data) {
+      const body = new FormData();
+      body.set("bill", JSON.stringify(data));
+      body.set("file", new Blob(["test statement"]), "internet.txt");
+      return body;
+    }
+    const rejected = await request("bills/with-file", {method:"POST", body:statement({...payload, amount:-2})});
+    assert.equal(rejected.response.status, 400);
+    assert.equal(readdirSync(path.join(context.tempRoot,"files")).length,0);
+    const result = await request("bills/with-file", {method:"POST", body:statement(payload)});
+    assert.equal(result.response.status,201);
+    const {bill, document} = result.body;
+    assert.equal(document.bill_id,bill.id);
+    assert.equal((await request("people")).body.links.find(l=>l.kind==="document").person_id,person.id);
+    const file=await request("documents/"+document.id+"/download");
+    assert.equal(await file.response.text(),"test statement");
+    const second=await request("bills/"+bill.id+"/with-file",{method:"PATCH",body:statement({...payload,amount:48})});
+    assert.equal(second.body.bill.amount,48);
+    assert.equal((await request("documents")).body.documents.length,2);
+    const change=await request("documents/"+document.id,{method:"PATCH",body:JSON.stringify({doc_type:"Receipt",bill_id:""})});
+    assert.equal(change.body.document.type,"Receipt");
+    assert.equal(change.body.document.bill_id,null);
+    await request("bills/"+bill.id,{method:"DELETE"});
+    const docs=(await request("documents")).body.documents;
+    assert.equal(docs.length,2);
+    assert.ok(docs.every(doc=>doc.bill_id===null));
+  } finally {
+    await stopServer(context);
+  }
+});

@@ -1,0 +1,380 @@
+.boardTools,
+.boardTabs,
+.workRow,
+.workDetail,
+.supply,
+.supply fieldset,
+.memo footer,
+.typeOptions,
+.checks label {
+  display: flex;
+  align-items: center;
+}
+.boardTools {
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.boardTabs {
+  gap: 5px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: #e9eef7;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.boardTabs a,
+.typeOptions button {
+  padding: 9px 15px;
+  border-radius: 11px;
+  color: #536681;
+  font-size: 14px;
+  min-height: 40px;
+}
+.boardTabs [aria-current],
+.typeOptions [aria-pressed="true"] {
+  background: white;
+  box-shadow: var(--shadow);
+  color: var(--blue);
+}
+.houseBoard,
+.workStack,
+.memoGrid {
+  display: grid;
+  align-items: start;
+  gap: 20px;
+  min-width: 0;
+}
+.combined:has(.workStack):has(.noteBoard) {
+  grid-template-columns: minmax(0, 1.55fr) minmax(335px, 1fr);
+}
+.houseBoard .heading {
+  min-height: 42px;
+  margin-bottom: 9px;
+}
+.houseBoard h2 small {
+  font-size: 14px;
+}
+.houseBoard .link {
+  min-height: 42px;
+}
+.houseBoard .link svg {
+  width: 17px;
+}
+.workPanel,
+.noteBoard {
+  padding: 16px 22px 12px;
+}
+.workRow + .workRow,
+.supply + .supply {
+  border-top: 1px solid var(--line);
+}
+.tick {
+  width: 42px;
+  height: 44px;
+  flex: none;
+  margin-left: -8px;
+  position: relative;
+  color: white;
+}
+.tick:before {
+  content: "";
+  width: 21px;
+  height: 21px;
+  border: 2px solid #8ea3c3;
+  box-sizing: border-box;
+  border-radius: 50%;
+}
+.tick.checked:before {
+  background: var(--blue);
+  border-color: var(--blue);
+}
+.tick svg {
+  position: absolute;
+  width: 15px;
+}
+.workRow .icon,
+.supply .icon {
+  color: #667792;
+  margin-right: -6px;
+}
+.workRow .icon svg,
+.supply .icon svg {
+  width: 17px;
+}
+.workDetail {
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+  justify-content: start;
+  padding: 15px 0;
+  gap: 12px;
+  overflow-wrap: anywhere;
+  min-height: 64px;
+}
+.workDetail > span:not(.glyph) {
+  min-width: 0;
+  flex: 1;
+}
+.workDetail small {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+}
+.workDetail > small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 38%;
+}
+.workDetail > small svg {
+  width: 16px;
+}
+.workDetail > svg {
+  width: 16px;
+  color: var(--muted);
+}
+.supply {
+  gap: 15px;
+}
+.supply fieldset {
+  gap: 6px;
+}
+.supply fieldset button:not(.icon) {
+  border-radius: 10px;
+  background: #f1f5fe;
+  color: #2c5aaf;
+  min-height: 40px;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+.noteBoard {
+  min-width: 0;
+  padding: 16px 0;
+}
+.noteBoard > .heading {
+  padding: 0 5px;
+}
+.memoGrid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 15px;
+}
+.memo {
+  padding: 12px 20px 8px;
+  border-radius: 18px;
+  background: #fff2c9;
+  color: #314057;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.memo.reference {
+  background: #ddf1e7;
+}
+.memo.idea {
+  background: #eee8ff;
+}
+.memo.checklist {
+  background: #ffebd9;
+}
+.memo .heading {
+  min-height: 34px;
+  margin: 0;
+}
+.memo .heading small {
+  font-weight: 600;
+  color: #5d5561;
+}
+.memo .heading svg {
+  width: 17px;
+}
+.memo .heading .icon {
+  margin-right: -9px;
+}
+.memoBody {
+  width: 100%;
+  display: block;
+  text-align: left;
+  overflow-wrap: anywhere;
+  padding: 3px 0 8px;
+}
+.memoBody strong {
+  font-size: 18px;
+  letter-spacing: -0.025em;
+  display: block;
+}
+.memoBody span {
+  white-space: pre-wrap;
+  font-weight: 400;
+  display: -webkit-box;
+  -webkit-line-clamp: 7;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 8px;
+}
+.memo > small {
+  display: block;
+  margin: 5px 0;
+  color: #505c70;
+}
+.memo footer {
+  justify-content: space-between;
+  border-top: 1px solid #20385821;
+  margin-top: 12px;
+}
+.memo footer button {
+  gap: 6px;
+  font-size: 13px;
+  min-height: 43px;
+}
+.memo footer svg {
+  width: 16px;
+}
+.checks {
+  max-height: 320px;
+  overflow: auto;
+  margin-bottom: 10px;
+}
+.checks label {
+  gap: 10px;
+  font-weight: 450;
+  min-height: 38px;
+  cursor: pointer;
+}
+.checks input {
+  flex: none;
+  margin: 0;
+}
+.checks input:checked + span {
+  text-decoration: line-through;
+  opacity: 0.65;
+}
+.typeOptions {
+  gap: 4px;
+  flex-wrap: wrap;
+  border-radius: 12px;
+}
+.typeOptions button {
+  background: #edf1f8;
+  flex: none;
+  font-size: 13px;
+  padding: 7px 11px;
+}
+.typeOptions [aria-pressed="true"] {
+  color: white;
+  background: var(--blue);
+}
+.noteBoard .typeOptions {
+  margin-bottom: 16px;
+}
+.boardEmpty {
+  text-align: center;
+}
+.boardEmpty .link {
+  margin: 0 10px;
+}
+@media (hover: hover) {
+  .workDetail:hover strong,
+  .memoBody:hover strong,
+  .memo footer button:hover {
+    text-decoration: underline;
+  }
+  .tick:hover:before {
+    border-color: var(--blue);
+  }
+}
+@media (max-width: 930px) {
+  .boardTools {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .boardTabs a {
+    flex: 1;
+  }
+  .combined:has(.workStack):has(.noteBoard) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 740px) {
+  .boardTools {
+    margin-bottom: 15px;
+  }
+  .boardTabs {
+    gap: 0;
+    padding: 3px;
+  }
+  .boardTabs a {
+    font-size: clamp(11px, 3.2vw, 14px);
+    padding: 6px 4px;
+    min-height: 42px;
+  }
+  .workPanel {
+    padding: 10px 15px;
+  }
+  .workDetail {
+    gap: 6px;
+    padding: 12px 0;
+  }
+  .workRow {
+    flex-wrap: wrap;
+  }
+  .workDetail > small {
+    max-width: 36%;
+    font-size: 12px;
+  }
+  .supply {
+    display: block;
+  }
+  .supply .workDetail {
+    width: 100%;
+    gap: 12px;
+  }
+  .supply fieldset {
+    justify-content: end;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .workStack,
+  .houseBoard {
+    gap: 14px;
+  }
+  .noteBoard {
+    padding: 0;
+  }
+  .checks label {
+    min-height: 44px;
+  }
+  .memo footer button {
+    min-height: 44px;
+  }
+  .typeOptions button {
+    min-height: 41px;
+    padding: 6px 9px;
+  }
+  .collectionHead .primary:has(svg + svg) {
+    gap: 5px;
+    padding: 0 12px;
+  }
+}
+
+.boardMore {
+  display: flex;
+  justify-content: center;
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+}
+.toast:not(:has(button)) {
+  pointer-events: none;
+}
+@media (max-width: 930px) {
+  .combined .workStack {
+    display: contents;
+  }
+  .combined .inventory {
+    order: 2;
+  }
+  .boardTools .search input {
+    font-size: 16px;
+  }
+}

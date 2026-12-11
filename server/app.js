@@ -1,3 +1,6 @@
+import { registerBillFileRoutes } from "./routes/bill-files.js";
+import { createFamilyService } from "./services/family.js";
+import { registerFamilyRoutes } from "./routes/family.js";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import express from "express";
@@ -32,6 +35,7 @@ import { createDemoApiHandler } from "../src/demo.js";
 export function createApp({ config, db, rootDir, todayISO }) {
   const sessions = createSessionManager({ cookieName: config.sessionCookie });
   const upload = createDocumentUpload(config.filesDir);
+  const family = createFamilyService(db);
   const billService = createBillService({ repository: createBillRepository(db), todayISO });
   const taskService = createTaskService({ repository: createTaskRepository(db), todayISO });
   const itemService = createItemService({ repository: createItemRepository(db) });
@@ -91,11 +95,14 @@ export function createApp({ config, db, rootDir, todayISO }) {
       todayISO,
     }),
   });
-  registerBillRoutes(app, { bills: billService });
-  registerTaskRoutes(app, { tasks: taskService });
-  registerItemRoutes(app, { items: itemService });
-  registerDocumentRoutes(app, { documents: documentService, upload });
-  registerNoteRoutes(app, { notes: noteService });
+  registerFamilyRoutes(app, family);
+  const bills = family.withPeople("bill", billService);
+  registerBillFileRoutes(app, { db, upload, bills, documents: documentService });
+  registerBillRoutes(app, { bills });
+  registerTaskRoutes(app, { tasks: family.withPeople("task", taskService) });
+  registerItemRoutes(app, { items: family.withPeople("item", itemService) });
+  registerDocumentRoutes(app, { documents: family.withPeople("document", documentService), upload });
+  registerNoteRoutes(app, { notes: family.withPeople("note", noteService) });
 
   app.get("/login", (_req, res) => sendReactApp(res));
   app.use((req, res, next) => {

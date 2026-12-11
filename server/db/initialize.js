@@ -1,3 +1,4 @@
+import { createFamilySchema } from "../services/family.js";
 import { randomUUID } from "node:crypto";
 import { recurrenceLabel } from "../domain/normalizers.js";
 import { addDaysISO, parseISODate } from "../../src/dates.js";
@@ -324,6 +325,8 @@ export function initializeDatabase({ db, seedDemoData, todayISO }) {
 
   runMigrations(db, [
     { version: 1, name: "baseline schema and legacy compatibility migrations", up: createSchema },
+    { version: 2, name: "family profiles and record links", up: () => createFamilySchema(db) },
+    { version: 3, name: "bill attachments", up: () => ensureColumn("documents", "bill_id", "bill_id TEXT REFERENCES bills(id) ON DELETE SET NULL") },
   ]);
   if (seedDemoData) {
     seedData();

@@ -1,67 +1,56 @@
-import type { LucideIcon } from "lucide-react";
-import { Folder, Home, NotebookPen, Sun, WalletCards } from "lucide-react";
-import type { Agenda, Bill, DocsOverview, DocumentRecord, Environment, HomeOverview, Item, MoneyOverview, Note, NotesOverview, Session, Task } from "./api";
+import {
+  CalendarDays,
+  Folder,
+  ListChecks,
+  NotebookPen,
+  WalletCards,
+  Package,
+  FileText,
+  CircleCheck,
+  ReceiptText,
+} from "lucide-react";
+import type { Bill, DocumentRecord, Item, Note, Task } from "./api";
 
-export type ViewName = "today" | "money" | "home" | "docs" | "notes";
-export type LoadState = "loading" | "ready" | "error";
-
-export type AppData = {
-  agenda: Agenda | null;
-  money: MoneyOverview | null;
-  home: HomeOverview | null;
-  docs: DocsOverview | null;
-  notes: NotesOverview | null;
-  bills: Bill[];
-  tasks: Task[];
-  items: Item[];
-  documents: DocumentRecord[];
-  allNotes: Note[];
+export const NAV = [
+  { view: "today", label: "Today", icon: CalendarDays },
+  { view: "home", label: "Household", icon: ListChecks },
+  { view: "money", label: "Bills", icon: WalletCards },
+  { view: "docs", label: "Documents", icon: Folder },
+] as const;
+export type ViewName = (typeof NAV)[number]["view"];
+export const kinds = {
+  task: { label: "Task", icon: CircleCheck, view: "home" },
+  bill: { label: "Bill", icon: ReceiptText, view: "money" },
+  item: { label: "Item", icon: Package, view: "home" },
+  document: { label: "Document", icon: FileText, view: "docs" },
+  note: { label: "Note", icon: NotebookPen, view: "home" },
+} as const;
+export type Kind = keyof typeof kinds;
+type Entities = {
+  bill: Bill;
+  task: Task;
+  item: Item;
+  document: DocumentRecord;
+  note: Note;
 };
-
+export type Entry = { [K in Kind]: { kind: K; item: Entities[K] } }[Kind];
 export type ModalState =
-  | { kind: "bill"; mode: "create" | "edit"; item?: Bill }
-  | { kind: "task"; mode: "create" | "edit"; item?: Task }
-  | { kind: "item"; mode: "create" | "edit"; item?: Item }
-  | { kind: "document"; mode: "create" | "edit"; item?: DocumentRecord }
-  | { kind: "note"; mode: "create" | "edit"; item?: Note };
-
-export type NavItem = {
-  view: ViewName;
-  label: string;
-  icon: LucideIcon;
-};
-
-export type ShellState = {
-  view: ViewName;
-  session: Session | null;
-  environment: Environment | null;
-};
-
-export const NAV: NavItem[] = [
-  { view: "today", label: "Today", icon: Sun },
-  { view: "money", label: "Money", icon: WalletCards },
-  { view: "home", label: "Home", icon: Home },
-  { view: "docs", label: "Docs", icon: Folder },
-  { view: "notes", label: "Notes", icon: NotebookPen },
-];
-
-export const VIEW_TITLES: Record<ViewName, string> = {
-  today: "Today",
-  money: "Money",
-  home: "Home",
-  docs: "Docs",
-  notes: "Notes",
-};
-
-export const emptyData: AppData = {
-  agenda: null,
-  money: null,
-  home: null,
-  docs: null,
-  notes: null,
-  bills: [],
-  tasks: [],
-  items: [],
-  documents: [],
-  allNotes: [],
-};
+  | (Entry & { mode: "edit" })
+  | {
+      kind: Kind;
+      mode: "create";
+      date?: string;
+      file?: File;
+      fromNote?: Note;
+      item?: undefined;
+    };
+export function titleOf(entry: Entry) {
+  return entry.kind === "item" ? entry.item.name : entry.item.title;
+}
+export function matches(entry: Entry, query: string) {
+  return Object.values(entry.item).some(
+    (value) =>
+      typeof value === "string" &&
+      value.toLowerCase().includes(query.trim().toLowerCase()),
+  );
+}

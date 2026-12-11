@@ -12,14 +12,48 @@ development to a VPS deployment.
 
 ## What It Does
 
-- `Today` dashboard for near-term household deadlines and reminders
-- `Money` area for bills, payment status, recurrence, and history
-- `Home` area for maintenance tasks and replacement reminders
-- `Docs` area for important household files and reference material
-- `Notes` area for quick household capture
+- `Today` shows the next seven days. Select a date to add a task, drag a task onto another day, or use its calendar button to move it.
+- `Bills` tracks payment status, recurrence, subscriptions, and autopay.
+- `Household` brings tasks, item reminders, checklists, and notes together.
+- `Documents` stores files and tracks expiration dates.
+- Search across all four sections with the magnifying glass or Cmd/Ctrl + K.
 - Password-protected access with first-user setup on a fresh database
 - Read-only demo mode with synthetic sample data for portfolio links
 - SQLite persistence and local file storage for uploaded documents
+
+## Household
+
+The overview shows active tasks, items and notes. Use the Tasks, Notes and Items
+tabs to focus on one kind of record. History collects completed tasks, past items
+and archived notes. The previous `#notes` link still opens Household’s Notes tab.
+
+Write a checklist with one item per line. Checking a line saves its state in the
+note text as `[x]` or `[ ]`. **Create task** opens a draft with the note’s title,
+text and active family members. Saving creates an independent task and leaves the
+note intact.
+
+## Family and files
+
+Open the profile menu in the upper right and select **Add person** to create a
+profile with a name and optional relationship. Use **Manage family** to edit or
+archive people. **Show records for** filters every section by person. Select
+**Everyone** or clear the active filter to include unassigned records.
+A profile is a way to organize records. Anyone with the household login can still
+view all records. Archiving a person keeps existing links and removes them from
+new assignments.
+
+A bill has one optional payer and can cover several people. Tasks and household
+items can have multiple assignees. Selecting a person before creating a bill
+preselects them as a beneficiary. Existing free-text responsibility labels are
+kept until edited. The 30-day total counts the next open payment per bill, by
+currency, and excludes overdue bills and amounts that are unknown.
+
+Start a bill with a statement or attach a file while editing it. Each attachment
+is a separate document linked to the bill and copies its people at upload time.
+Later edits to those people links are independent. Deleting a bill keeps its files.
+Documents can also be uploaded independently and linked to a bill later.
+Uploads accept one file at a time up to 25 MB. The demo can preview local
+file selection but cannot upload or download files.
 
 ## Architecture
 

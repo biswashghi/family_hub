@@ -176,8 +176,8 @@ function makeDemoData(todayISO) {
     {
       id: "demo-note-supplies",
       title: "Weekend supply run",
-      body: "Paper towels, dish soap, oat milk, and batteries.",
-      note_type: "quick_note",
+      body: "[x] Paper towels\n[ ] Dish soap\n[ ] Oat milk\n[ ] Batteries",
+      note_type: "checklist",
       tags: "shopping,home",
       is_pinned: true,
       is_archived: false,
@@ -228,6 +228,23 @@ export function createDemoApiHandler({ todayISO }) {
       notes: demo.notes,
     };
 
+    if (req.path === "/people") {
+      return res.json({
+        people: [
+          { id: "alex", name: "Alex", relationship: "Parent", archived: 0 },
+          { id: "maya", name: "Maya", relationship: "Adult child", archived: 0 },
+          { id: "leo", name: "Leo", relationship: "Child", archived: 0 },
+        ],
+        links: [
+          { kind: "bill", record_id: "demo-bill-internet", role: "payer", person_id: "alex" },
+          { kind: "bill", record_id: "demo-bill-music", role: "for", person_id: "maya" },
+          { kind: "task", record_id: "demo-task-filter", role: "assignee", person_id: "maya" },
+          { kind: "task", record_id: "demo-task-recycling", role: "assignee", person_id: "leo" },
+          { kind: "document", record_id: "demo-doc-passport", role: "for", person_id: "leo" },
+          { kind: "note", record_id: "demo-note-supplies", role: "for", person_id: "alex" },
+        ],
+      });
+    }
     if (req.path === "/dashboard") {
       return res.json(buildDashboardOverview(overviewSources));
     }

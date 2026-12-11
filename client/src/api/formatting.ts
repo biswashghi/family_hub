@@ -2,6 +2,7 @@ import type { Bill } from "../api";
 
 export function formatMoney(amount: number | null | undefined, currency = "USD") {
   if (amount === null || amount === undefined) return "TBD";
+  if (!/^[a-z]{3}$/i.test(currency)) return amount.toFixed(2) + " " + currency;
   return new Intl.NumberFormat("en-US", { style: "currency", currency }).format(amount);
 }
 

@@ -1,83 +1,149 @@
-import { motion } from "framer-motion";
-import { useEffect, useRef, type FormEvent, type KeyboardEvent } from "react";
-import { EntityFields, submitEntityForm } from "../features/entities/EntityFields";
+import { submitEntityForm } from "../features/entities/submitEntityForm";
+import { FinanceFields } from "../features/entities/FinanceFields";
+import { PeopleFields } from "./Family";
+import type { Controller } from "../features/app/useAppController";
+import { useState, useEffect, useRef, type FormEvent } from "react";
+import { EntityFields } from "../features/entities/EntityFields";
 import type { ModalState } from "../types";
 
 export function EntityModal({
+  c,
   modal,
-  error,
-  demo,
-  today,
-  onClose,
-  onSubmit,
 }: {
+  c: Controller;
   modal: ModalState;
-  error: string;
-  demo: boolean;
-  today?: string;
-  onClose: () => void;
-  onSubmit: (action: () => Promise<unknown>) => void;
 }) {
-  const title = `${modal.mode === "create" ? "Add" : "Edit"} ${modal.kind === "item" ? "item" : modal.kind}`;
-  const dialogRef = useRef<HTMLDivElement>(null);
-
+  const { busy, failure: error } = c;
+  const demo = !!c.session?.demo;
+  const today = (modal.mode === "create" && modal.date) || c.data!.agenda.today;
+  const onClose = () => c.open(null);
+  const [file, setFile] = useState<File | undefined>(
+    modal.mode === "create" ? modal.file : undefined,
+  );
+  const finance = modal.kind === "document" || modal.kind === "bill";
+  const uploading = modal.kind === "document" && modal.mode === "create";
+  const title =
+    modal.mode === "create" && modal.fromNote
+      ? "Create task from note"
+      : uploading
+        ? "Upload document"
+        : (modal.mode === "create" ? "Add " : demo ? "View " : "Edit ") +
+          modal.kind;
+  const dialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const initialControl = dialogRef.current?.querySelector<HTMLElement>(".entityForm input:not(:disabled), .entityForm select:not(:disabled), .entityForm textarea:not(:disabled)");
-    (initialControl || dialogRef.current?.querySelector<HTMLElement>("button"))?.focus();
-    return () => previousFocus?.focus();
+    const dialog = dialogRef.current!;
+    dialog.showModal();
+    if (!uploading && window.innerWidth > 740)
+      dialog.querySelector<HTMLElement>("input:enabled:not([hidden])")?.focus();
+    return () => dialog.close();
   }, []);
 
-  function handleDialogKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      onClose();
-      return;
-    }
-    if (event.key !== "Tab" || !dialogRef.current) return;
-    const controls = [...dialogRef.current.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex='-1'])")];
-    if (!controls.length) return;
-    const first = controls[0];
-    const last = controls[controls.length - 1];
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  }
+  useEffect(() => {
+    if (error)
+      dialogRef.current
+        ?.querySelector(".formError")
+        ?.scrollIntoView({ block: "center" });
+  }, [error]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (demo) return;
     const form = new FormData(event.currentTarget);
-    onSubmit(() => submitEntityForm(modal, form));
+    if (file) form.set("file", file);
+    const message =
+      modal.mode === "edit"
+        ? "Changes saved"
+        : uploading
+          ? "Document uploaded"
+          : modal.kind === "bill"
+            ? "Bill added"
+            : modal.kind === "task"
+              ? "Task added"
+              : modal.kind === "note"
+                ? "Note saved"
+                : "Item added";
+    void c.mutate(modal.kind, () => submitEntityForm(modal, form), message);
   }
 
   return (
-    <motion.div className="modalBackdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-      <motion.div ref={dialogRef} className="entityModal" role="dialog" aria-modal="true" aria-labelledby="entity-modal-title" onKeyDown={handleDialogKeyDown} initial={{ opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, scale: 0.98 }}>
-        <div className="modalHeader">
-          <h2 id="entity-modal-title">{title}</h2>
-          <button className="iconAction" type="button" onClick={onClose} aria-label="Close">
-            x
+    <dialog
+      ref={dialogRef}
+      className={"entityModal" + (finance ? " financeModal" : "")}
+      aria-labelledby="entity-modal-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+    >
+      <div className="modalHeader">
+        <h2 id="entity-modal-title">{title}</h2>
+        <button
+          className="iconAction"
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+        >
+          ×
+        </button>
+      </div>
+      {modal.mode === "create" && modal.fromNote && (
+        <p>
+          The original note will stay in Household. Changes to this task won’t
+          change the note.
+        </p>
+      )}
+      <form className="entityForm" onSubmit={submit}>
+        <fieldset disabled={busy || (demo && modal.mode === "edit")}>
+          {finance ? (
+            <FinanceFields c={c} file={file} setFile={setFile} modal={modal} />
+          ) : (
+            <>
+              <EntityFields modal={modal} today={today} />
+              <PeopleFields modal={modal} c={c} />
+            </>
+          )}
+        </fieldset>
+        {error && (
+          <p className="formError" role="alert">
+            {error}
+          </p>
+        )}
+        {demo && (
+          <p>
+            {finance && modal.mode === "create"
+              ? "Preview only. Files stay on this device and changes won’t be saved."
+              : modal.mode === "create"
+                ? "Preview only. Changes won’t be saved."
+                : "Read-only demo"}
+          </p>
+        )}
+        <div className="modalActions">
+          <button
+            className="actionButton quiet"
+            type="button"
+            onClick={onClose}
+          >
+            {demo ? "Close" : "Cancel"}
           </button>
+          {!demo && (
+            <button
+              className="actionButton primary"
+              type="submit"
+              disabled={demo || busy || (uploading && !file)}
+            >
+              {busy
+                ? file
+                  ? "Uploading…"
+                  : "Saving…"
+                : modal.mode === "create"
+                  ? uploading
+                    ? "Upload document"
+                    : "Add " + modal.kind
+                  : "Save changes"}
+            </button>
+          )}
         </div>
-        <form className="entityForm" onSubmit={submit}>
-          <EntityFields modal={modal} today={today} />
-          {error && <p className="formError" role="alert">{error}</p>}
-          {demo && <p className="formError">Demo mode is read-only.</p>}
-          <div className="modalActions">
-            <button className="actionButton quiet" type="button" onClick={onClose}>
-              Cancel
-            </button>
-            <button className="actionButton primary" type="submit" disabled={demo}>
-              Save
-            </button>
-          </div>
-        </form>
-      </motion.div>
-    </motion.div>
+      </form>
+    </dialog>
   );
 }

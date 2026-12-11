@@ -15,6 +15,10 @@ export function createDocumentService({ repository, filesDir, createId = randomU
     create(file, payload) {
       if (!file) return { error: "file is required", status: 400 };
       const title = String(payload.title || "").trim();
+      if(payload.bill_id && !repository.hasBill(payload.bill_id)){
+        removeFile(file.path);
+        return {error:"Select an existing bill.",status:400};
+      }
       const docType = String(payload.doc_type || "").trim();
       const expiry = normalizeOptionalDate(payload.expiry_date, "expiry_date");
       if (expiry.error || !title || !docType) {
@@ -22,7 +26,7 @@ export function createDocumentService({ repository, filesDir, createId = randomU
         return { error: expiry.error || "title and doc_type are required", status: 400 };
       }
       const row = repository.create({
-        id: createId(), title, doc_type: docType,
+        id: createId(), bill_id: payload.bill_id || null, title, doc_type: docType,
         category: payload.category ? String(payload.category).trim() : null,
         tags: payload.tags ? String(payload.tags).trim() : null,
         notes: payload.notes ? String(payload.notes).trim() : null,
@@ -39,7 +43,10 @@ export function createDocumentService({ repository, filesDir, createId = randomU
       const expiry = payload.expiry_date !== undefined ? normalizeOptionalDate(payload.expiry_date, "expiry_date") : { value: current.expiry_date };
       if (expiry.error) return { error: expiry.error, status: 400 };
       if (!title) return { error: "title is required", status: 400 };
+      if(payload.bill_id && !repository.hasBill(payload.bill_id))return {error:"Select an existing bill.",status:400};
       const updated = repository.update(id, {
+        bill_id: payload.bill_id === undefined ? current.bill_id : payload.bill_id || null,
+        doc_type: String(payload.doc_type || "").trim() || current.type,
         title,
         category: payload.category !== undefined ? String(payload.category || "").trim() || null : current.category,
         tags: payload.tags !== undefined ? String(payload.tags || "").trim() || null : current.tags,

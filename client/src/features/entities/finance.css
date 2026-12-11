@@ -1,0 +1,407 @@
+.financeIntro {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.financeIntro.money {
+  grid-template-columns: 1.2fr 1fr;
+}
+.billTotal {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  background: #193d74;
+  color: white;
+  border-radius: 18px;
+  padding: 22px 26px;
+  grid-column: 1;
+}
+.billTotal:only-child {
+  grid-column: 1/-1;
+}
+.billTotal > svg {
+  width: 30px;
+  height: 30px;
+  color: #b9d4ff;
+}
+.billTotal strong {
+  display: block;
+  font-size: 31px;
+  font-weight: 580;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+.billTotal small {
+  color: #d7e6ff;
+}
+.picker {
+  background: #f0f5ff;
+  border: 1.5px dashed #91aad9;
+  border-radius: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+  transition: background 0.16s;
+}
+.financeIntro .picker {
+  grid-column: auto;
+}
+.picker.over {
+  background: #dae7ff;
+  border-color: var(--blue);
+}
+.picker .browse {
+  padding: 23px 14px;
+  gap: 15px;
+  flex: 1;
+  color: #2350ad;
+  text-align: left;
+  min-height: 104px;
+}
+.browse svg {
+  width: 34px;
+  height: 34px;
+}
+.browse small,
+.fileInfo small,
+.fileOpen small {
+  display: block;
+  margin-top: 4px;
+}
+.picker.compact .browse {
+  min-height: 60px;
+  padding: 10px;
+}
+.compact .browse svg {
+  width: 20px;
+}
+.camera {
+  display: none;
+}
+.picker.picked {
+  border: 1px solid #b4c6e7;
+}
+.fileInfo {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 10px;
+  background: #f1f5fb;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 15px;
+}
+.fileInfo img {
+  width: 60px;
+  height: 64px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.fileInfo > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.picker .formError {
+  width: 100%;
+  text-align: center;
+  padding: 6px;
+}
+.financeModal {
+  width: 590px;
+  scroll-padding-block: 76px 94px;
+}
+.financeModal .modalHeader {
+  position: sticky;
+  top: -26px;
+  background: white;
+  z-index: 2;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  margin-top: -12px;
+}
+.financeModal .modalActions {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  z-index: 1;
+}
+.financeModal .entityForm > fieldset {
+  gap: 14px;
+}
+.amountGroup {
+  min-width: 0;
+}
+.amountInput {
+  display: flex;
+  margin-top: 6px;
+}
+.amountInput input:first-child {
+  border-radius: 11px 0 0 11px;
+  font-weight: 650;
+  font-size: 17px;
+}
+.amountInput input:last-child {
+  width: 60px;
+  flex: none;
+  padding: 6px;
+  text-align: center;
+  text-transform: uppercase;
+  background: #f5f7fc;
+  border-radius: 0 11px 11px 0;
+  border-left: 0;
+}
+.billFlags {
+  display: flex;
+  gap: 20px;
+}
+.scheduleOptions {
+  margin-block: -6px;
+}
+.scheduleOptions summary {
+  font-size: 14px;
+}
+.financeModal .formError {
+  position: sticky;
+  bottom: 49px;
+  background: white;
+  z-index: 2;
+}
+.library.docs {
+  background: none;
+  box-shadow: none;
+  border: 0;
+  padding: 0;
+}
+.documentsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 276px), 1fr));
+  gap: 16px;
+}
+.fileCard {
+  border-radius: 17px;
+  background: white;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.fileOpen {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+  padding: 20px;
+  flex: 1;
+  align-content: start;
+}
+.fileOpen strong {
+  font-size: 17px;
+}
+.fileOpen:hover strong,
+.fileTools a:hover {
+  text-decoration: underline;
+}
+.fileHead,
+.fileTools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.fileHead {
+  margin-bottom: 15px;
+  color: #94661a;
+}
+.fileMark {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: #eaf1ff;
+  color: #315eb1;
+  font-size: 12px;
+  border-radius: 9px;
+  padding: 8px 11px;
+}
+.fileMark[data-ext="PDF"] {
+  background: #ffedea;
+  color: #a34132;
+}
+.fileOpen .related {
+  color: #345ca3;
+  font-weight: 550;
+}
+.fileOpen .related:empty {
+  display: none;
+}
+.fileOpen svg,
+.billLedger strong svg,
+.fileTools svg {
+  height: 17px;
+  width: 17px;
+  vertical-align: middle;
+}
+.fileOpen small svg {
+  margin-right: 6px;
+}
+.fileTools {
+  border-top: 1px solid var(--line);
+  padding: 6px 12px 6px 20px;
+}
+.fileTools a {
+  margin-right: auto;
+  min-height: 42px;
+}
+.billLedger h3 {
+  background: #f5f7fc;
+  border-radius: 9px;
+  padding: 10px 14px;
+  font-size: 14px;
+}
+.billLedger article {
+  border: 0;
+  padding: 0 12px;
+}
+.billLedger article + article {
+  border-top: 1px solid var(--line);
+}
+.billLedger .summary > b {
+  font-size: 18px;
+  letter-spacing: -0.025em;
+  max-width: 34%;
+}
+.dueStamp {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 12px;
+  width: 38px;
+  flex: none;
+}
+.dueStamp b {
+  font-size: 21px;
+  color: var(--ink);
+}
+@media (max-width: 740px), (pointer: coarse) {
+  .camera {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    padding: 9px;
+    border-left: 1px solid #bdcce6;
+    color: #2656b4;
+    min-height: 62px;
+  }
+  .picker .browse {
+    padding: 14px 10px;
+    gap: 9px;
+    font-size: 14px;
+    min-height: 80px;
+  }
+  .browse svg {
+    width: 23px;
+    height: 23px;
+  }
+  .browse small {
+    font-size: 12px;
+  }
+}
+@media (max-width: 740px) {
+  .financeIntro.money {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .billTotal {
+    padding: 17px;
+    gap: 12px;
+  }
+  .billTotal span {
+    font-size: 14px;
+  }
+  .billTotal strong {
+    font-size: 26px;
+  }
+  .financeModal .modalHeader {
+    top: -20px;
+  }
+  .financeModal .entityForm > fieldset {
+    gap: 12px;
+  }
+  .billLedger article {
+    padding: 0;
+  }
+  .billLedger .summary > b {
+    font-size: 16px;
+  }
+  .billLedger .actions {
+    margin-top: -6px;
+  }
+  .library.money {
+    padding: 14px;
+  }
+  .fileInfo {
+    gap: 6px;
+  }
+  .fileInfo img {
+    width: 42px;
+    height: 48px;
+  }
+}
+@media (min-width: 380px) and (max-width: 560px) {
+  .financeModal
+    .entityForm
+    label:has([name="due_date"], [name="doc_type"], [name="expiry_date"]) {
+    grid-column: auto;
+  }
+  .financeModal .entityForm label:has([name="recurrence_unit"]) {
+    grid-column: auto;
+  }
+  .financeModal .entityForm label:has([name="amount_type"]) {
+    grid-column: auto;
+  }
+  .financeModal .amountInput input {
+    padding: 6px;
+  }
+  .financeModal .amountInput input:last-child {
+    width: 49px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 379px) {
+  .financeModal .entityForm .amountGroup,
+  .financeModal
+    .entityForm
+    label:has([name="amount_type"], [name="recurrence_unit"]) {
+    grid-column: 1/-1;
+  }
+}
+
+@media (max-width: 740px) {
+  .library:is(.money, .docs) .filters > div {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 4px 0;
+    scrollbar-width: thin;
+  }
+  .library:is(.money, .docs) .filters {
+    margin-bottom: 10px;
+  }
+  .billLedger .summary {
+    padding-block: 12px;
+  }
+  .billLedger .actions {
+    margin: 0 0 8px;
+  }
+  .billLedger .actions button {
+    min-height: 42px;
+  }
+  .billLedger h3 {
+    padding: 8px 10px;
+  }
+}

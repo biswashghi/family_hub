@@ -62,6 +62,7 @@ export function presentDocument(row) {
     id: row.id,
     title: row.title,
     type: row.doc_type,
+    bill_id: row.bill_id,
     category: row.category,
     tags: row.tags,
     notes: row.notes,

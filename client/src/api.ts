@@ -27,6 +27,7 @@ export type Bill = {
   status: string;
   autopay_enabled?: boolean;
   is_subscription?: boolean;
+  last_paid_due_date?: string | null;
   notes?: string;
   recurrence_unit?: "one_time" | "day" | "week" | "month" | "year";
   recurrence_interval?: number;
@@ -63,6 +64,10 @@ export type DocumentRecord = {
   category?: string;
   tags?: string;
   file_name?: string;
+  mime_type?: string;
+  size_bytes?: number;
+  bill_id?: string | null;
+  created_at?: string;
   is_pinned?: boolean;
   expiry_date?: string | null;
   uploaded_at?: string;
@@ -103,55 +108,6 @@ export type CalendarEvent = {
   source: Bill | Task | Item | DocumentRecord;
 };
 
-export type MoneyOverview = {
-  today: string;
-  summary: {
-    due_this_week: number;
-    due_this_month: number;
-    autopay_enabled: number;
-    overdue: number;
-  };
-  dueSoon: Bill[];
-  overdue: Bill[];
-  subscriptions: Bill[];
-};
-
-export type HomeOverview = {
-  today: string;
-  metrics: {
-    openTasksCount: number;
-    dueTodayCount: number;
-    replaceSoonCount: number;
-    restockSoonCount: number;
-  };
-  dueTasks: Task[];
-  replaceSoon: Item[];
-  restockSoon: Item[];
-};
-
-export type DocsOverview = {
-  metrics: {
-    pinnedCount: number;
-    expiringSoonCount: number;
-    storedCount: number;
-  };
-  pinned: DocumentRecord[];
-  expiringSoon: DocumentRecord[];
-  recent: DocumentRecord[];
-};
-
-export type NotesOverview = {
-  metrics: {
-    activeCount: number;
-    pinnedCount: number;
-    ideaCount: number;
-    archivedCount: number;
-  };
-  pinned: Note[];
-  recent: Note[];
-  ideas: Note[];
-};
-
 export type BillsResponse = {
   bills: Bill[];
 };
@@ -173,4 +129,11 @@ export type NotesResponse = {
 };
 
 export { api, ApiError } from "./api/client";
-export { formatBillAmount, formatMoney, formatShortDate, todayISO } from "./api/formatting";
+export {
+  formatBillAmount,
+  formatMoney,
+  formatShortDate,
+  todayISO,
+} from "./api/formatting";
+
+export { addDaysISO } from "../../src/dates.js";
