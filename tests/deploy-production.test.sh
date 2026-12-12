@@ -32,3 +32,27 @@ fi
 diff -u <(printf '%s\n' validate lock prepare deploy health route public rollback) "$TRACE_FILE"
 
 echo "Remote deployment orchestration test passed."
+
+# A failed pull must never fall through to starting an untested image.
+(
+  source "$ROOT_DIR/scripts/remote/deploy-production.sh"
+  : >"$TRACE_FILE"
+  compose() { trace "$1"; return 1; }
+  if deploy_release; then exit 1; fi
+  diff -u <(printf 'pull\n') "$TRACE_FILE"
+)
+
+# Verify the coordinator rejects untrusted paths and uses a private release directory.
+(
+  export FAMILY_DOMAIN=family.example.com GHCR_TOKEN=test-only GITHUB_ACTOR=example
+  export FAMILY_HUB_IMAGE="ghcr.io/example/app@sha256:$(printf '%064d' 0)"
+  ssh() {
+    [[ "$*" == *StrictHostKeyChecking=yes* ]] || return 1
+    if [[ "$*" == *mktemp* ]]; then echo /tmp/family-hub.123456789012; fi
+  }
+  scp() { [[ "$*" == *StrictHostKeyChecking=yes* && "$*" == */tmp/family-hub.123456789012/* ]]; }
+  docker() { cat >/dev/null; }
+  export -f ssh scp docker
+  bash "$ROOT_DIR/scripts/deploy-vps.sh" deploy example.com
+  if bash "$ROOT_DIR/scripts/deploy-vps.sh" deploy '-invalid'; then exit 1; fi
+)

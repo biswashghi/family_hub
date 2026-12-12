@@ -12,34 +12,41 @@ concurrency:
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
   quality:
-    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 20
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
           cache: npm
       - run: npm ci
       - run: npm run test:e2e
-      - run: npm run typecheck
-      - run: npm run build
+      - run: npm run test:quality
       - run: node --check server.js && node --check src/config.js
-      - run: bash -n scripts/deploy-vps.sh scripts/remote/deploy-production.sh tests/deploy-production.test.sh
+      - run: for script in scripts/deploy-vps.sh scripts/remote/deploy-production.sh tests/deploy-production.test.sh; do bash -n "$script"; done
       - run: make production-validate
 
   build-candidate:
+    permissions:
+      contents: read
+      packages: write
     needs: quality
-    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    runs-on: ubuntu-24.04
     outputs:
       image: ${{ steps.reference.outputs.image }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         if: github.event_name != 'pull_request'
         with:
           registry: ghcr.io
@@ -47,8 +54,9 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build candidate
         id: build
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
+          pull: true
           context: .
           platforms: linux/amd64
           push: ${{ github.event_name != 'pull_request' }}
@@ -69,7 +77,7 @@ jobs:
       - name: Export pull-request image
         if: github.event_name == 'pull_request'
         run: docker save "family-hub:ci-${GITHUB_SHA}" | gzip > /tmp/family-hub-image.tar.gz
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name == 'pull_request'
         with:
           name: family-hub-candidate
@@ -77,17 +85,23 @@ jobs:
           retention-days: 1
 
   docker-staging:
+    permissions:
+      contents: read
+      packages: read
     needs: build-candidate
-    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/login-action@v3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         if: github.event_name != 'pull_request'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: github.event_name == 'pull_request'
         with:
           name: family-hub-candidate
@@ -104,7 +118,7 @@ jobs:
           STAGING_NO_BUILD: "1"
           STAGING_PROJECT: family-hub-staging-${{ github.run_id }}
         run: make staging-test
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: family-hub-staging-logs
@@ -113,23 +127,31 @@ jobs:
           retention-days: 14
 
   production:
+    permissions:
+      contents: read
+      packages: read
     needs: [build-candidate, docker-staging]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.DEPLOY_TARGET_CONFIGURED == 'true'
-    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    runs-on: ubuntu-24.04
     environment: production
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Configure SSH
         env:
           VPS_HOST: ${{ secrets.VPS_HOST || secrets.HETZNER_HOST }}
           VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY || secrets.HETZNER_SSH_KEY }}
         run: |
-          test -n "$VPS_HOST" && test -n "$VPS_SSH_KEY"
-          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          set -euo pipefail
+          umask 077
+          test -n "$VPS_HOST" && test -n "$VPS_SSH_KEY" && test -n "$VPS_KNOWN_HOSTS" || exit 1
+          mkdir -p ~/.ssh
           printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
-          if [[ -n "$VPS_KNOWN_HOSTS" ]]; then printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts; else ssh-keyscan -H "$VPS_HOST" > ~/.ssh/known_hosts; fi
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf '%s\n' 'Host *' '  HostKeyAlias family-hub-vps' '  StrictHostKeyChecking yes' '  BatchMode yes' '  IdentitiesOnly yes' > ~/.ssh/config
       - name: Pull and deploy tested image
         env:
           FAMILY_DOMAIN: ${{ vars.FAMILY_DOMAIN || 'family.bghimire.com' }}
@@ -139,7 +161,7 @@ jobs:
           VPS_USER: ${{ secrets.VPS_USER || secrets.HETZNER_USER }}
         run: |
           set -euo pipefail
-          cleanup() { ssh "$VPS_USER@$VPS_HOST" 'sudo docker logout ghcr.io' || true; }
-          trap cleanup EXIT
-          printf '%s' "$GHCR_TOKEN" | ssh "$VPS_USER@$VPS_HOST" sudo docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           ./scripts/deploy-vps.sh "$VPS_USER" "$VPS_HOST"
+      - name: Remove deployment key
+        if: always()
+        run: rm -f ~/.ssh/id_ed25519
